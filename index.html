@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>K-pop Comeback Generator</title>
+    <style>
+      /* ── Page layout ── */
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background-color: #0d0d1a;
+        color: #f0e6ff;
+        max-width: 700px;
+        margin: 60px auto;
+        padding: 0 24px;
+      }
+
+      h1 {
+        text-align: center;
+        font-size: 2rem;
+        color: #d580ff;
+        margin-bottom: 8px;
+      }
+
+      p.subtitle {
+        text-align: center;
+        color: #9980b3;
+        margin-bottom: 40px;
+        font-size: 0.95rem;
+      }
+
+      /* ── Input area ── */
+      .input-row {
+        display: flex;
+        gap: 10px;
+      }
+
+      input {
+        flex: 1;
+        padding: 12px 16px;
+        border-radius: 8px;
+        border: 1px solid #3d2d55;
+        background-color: #1a1a2e;
+        color: #f0e6ff;
+        font-size: 1rem;
+        outline: none;
+      }
+
+      input:focus {
+        border-color: #d580ff;
+      }
+
+      input::placeholder {
+        color: #5e4d7a;
+      }
+
+      button {
+        padding: 12px 22px;
+        border-radius: 8px;
+        border: none;
+        background-color: #d580ff;
+        color: #0d0d1a;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        white-space: nowrap;
+      }
+
+      button:hover {
+        background-color: #bf60f0;
+      }
+
+      button:disabled {
+        background-color: #5e3d7a;
+        cursor: not-allowed;
+      }
+
+      /* ── Status messages ── */
+      #status {
+        margin-top: 20px;
+        text-align: center;
+        font-size: 0.9rem;
+        color: #9980b3;
+        min-height: 20px;
+      }
+
+      /* ── Results card ── */
+      #result {
+        margin-top: 30px;
+        background-color: #1a1a2e;
+        border: 1px solid #3d2d55;
+        border-radius: 12px;
+        padding: 28px;
+        white-space: pre-wrap;   /* preserves line breaks from the AI */
+        line-height: 1.8;
+        font-size: 0.95rem;
+        display: none;           /* hidden until we have a result */
+      }
+    </style>
+  </head>
+  <body>
+
+    <h1>✨ K-pop Comeback Generator</h1>
+    <p class="subtitle">Enter a group name and get a full AI-generated comeback concept.</p>
+
+    <!-- Input area -->
+    <div class="input-row">
+      <input
+        type="text"
+        id="groupInput"
+        placeholder="e.g. Stray Kids, aespa, SEVENTEEN..."
+      />
+      <button id="generateBtn" onclick="generateConcept()">Generate</button>
+    </div>
+
+    <!-- Loading / error message -->
+    <div id="status"></div>
+
+    <!-- AI response output -->
+    <div id="result"></div>
+
+    <script>
+      async function generateConcept() {
+        const groupInput = document.getElementById("groupInput");
+        const statusEl  = document.getElementById("status");
+        const resultEl  = document.getElementById("result");
+        const btn       = document.getElementById("generateBtn");
+
+        const group = groupInput.value.trim();
+
+        // Basic validation
+        if (!group) {
+          statusEl.textContent = "Please enter a group name first!";
+          return;
+        }
+
+        // Show loading state
+        btn.disabled        = true;
+        btn.textContent     = "Generating...";
+        statusEl.textContent = "Asking the AI for a concept — this may take a moment...";
+        resultEl.style.display = "none";
+        resultEl.textContent   = "";
+
+        try {
+          const response = await fetch("http://localhost:3000/api/comeback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ group }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            // Server returned an error (e.g. 400 or 500)
+            throw new Error(data.error || "Something went wrong.");
+          }
+
+          // Display the result
+          statusEl.textContent   = "";
+          resultEl.textContent   = data.concept;
+          resultEl.style.display = "block";
+
+        } catch (error) {
+          statusEl.textContent = "Error: " + error.message;
+        } finally {
+          // Always re-enable the button when done
+          btn.disabled    = false;
+          btn.textContent = "Generate";
+        }
+      }
+
+      // Allow pressing Enter to trigger generation
+      document.getElementById("groupInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") generateConcept();
+      });
+    </script>
+
+  </body>
+</html>
